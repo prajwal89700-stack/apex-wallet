@@ -1,10 +1,12 @@
 package com.prajwal.apexwallet.controller;
 
+import com.prajwal.apexwallet.dto.CreateWalletRequest;
 import com.prajwal.apexwallet.entity.Wallet;
 import com.prajwal.apexwallet.service.WalletService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+import com.prajwal.apexwallet.dto.TransferRequest;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -17,13 +19,18 @@ public class WalletController {
     }
 
     @PostMapping
-    public Wallet createWallet(@RequestParam String ownerName, @RequestParam BigDecimal initialBalance) {
-        return walletService.createWallet(ownerName, initialBalance);
+    public Wallet createWallet(@Valid @RequestBody CreateWalletRequest request) {
+        return walletService.createWallet(request.ownerName(), request.initialBalance());
     }
 
     @GetMapping
     public List<Wallet> getAllWallets() {
         return walletService.getAllWallets();
+    }
+
+    @PostMapping("/transfer")
+    public void transfer(@Valid @RequestBody TransferRequest request) {
+        walletService.transfer(request.fromWalletId(), request.toWalletId(), request.amount());
     }
 }
 
