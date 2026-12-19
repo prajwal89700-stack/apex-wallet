@@ -6,6 +6,7 @@ import com.prajwal.apexwallet.service.WalletService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import com.prajwal.apexwallet.dto.TransferRequest;
+import com.prajwal.apexwallet.entity.Transaction;
 
 import java.util.List;
 
@@ -31,6 +32,15 @@ public class WalletController {
     @PostMapping("/transfer")
     public void transfer(@Valid @RequestBody TransferRequest request) {
         walletService.transfer(request.fromWalletId(), request.toWalletId(), request.amount());
+    }
+    @GetMapping("/{id}")
+    public Wallet getWalletById(@PathVariable Long id) {
+        return walletService.getWalletById(id);
+    }
+
+    @GetMapping("/{id}/transactions")
+    public List<Transaction> getTransactions(@PathVariable Long id) {
+        return walletService.getTransactionsForWallet(id);
     }
 }
 

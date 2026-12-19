@@ -1,9 +1,11 @@
 package com.prajwal.apexwallet.service;
 
 import com.prajwal.apexwallet.entity.Wallet;
+import com.prajwal.apexwallet.repository.TransactionRepository;
 import com.prajwal.apexwallet.repository.WalletRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import com.prajwal.apexwallet.entity.Transaction;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,9 +13,11 @@ import java.util.List;
 @Service
 public class WalletService {
     private final WalletRepository walletRepository;
+    private final TransactionRepository transactionRepository;
 
-    public WalletService(WalletRepository walletRepository) {
+    public WalletService(WalletRepository walletRepository, TransactionRepository transactionRepository) {
         this.walletRepository = walletRepository;
+        this.transactionRepository = transactionRepository;
     }
 
     public Wallet createWallet(String ownerName, BigDecimal initialBalance) {
@@ -43,5 +47,15 @@ public class WalletService {
 
         walletRepository.save(fromWallet);
         walletRepository.save(toWallet);
+        transactionRepository.save(new Transaction(fromWalletId, toWalletId, amount));
+    }
+
+    public Wallet getWalletById(Long id) {
+        return walletRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+    }
+    public List<Transaction> getTransactionsForWallet(Long walletId) {
+        getWalletById(walletId);
+        return transactionRepository.findByFromWalletIdOrToWalletIdOrderByCreatedAtDesc(walletId, walletId);
     }
 }
