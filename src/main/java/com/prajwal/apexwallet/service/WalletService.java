@@ -1,6 +1,8 @@
 package com.prajwal.apexwallet.service;
 
+import com.prajwal.apexwallet.entity.IdempotencyKey;
 import com.prajwal.apexwallet.entity.Wallet;
+import com.prajwal.apexwallet.repository.IdempotencyKeyRepository;
 import com.prajwal.apexwallet.repository.TransactionRepository;
 import com.prajwal.apexwallet.repository.WalletRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +16,12 @@ import java.util.List;
 public class WalletService {
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
 
-    public WalletService(WalletRepository walletRepository, TransactionRepository transactionRepository) {
+    public WalletService(WalletRepository walletRepository, TransactionRepository transactionRepository, IdempotencyKeyRepository idempotencyKeyRepository) {
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
+        this.idempotencyKeyRepository = idempotencyKeyRepository;
     }
 
     public Wallet createWallet(String ownerName, BigDecimal initialBalance) {
@@ -31,14 +35,26 @@ public class WalletService {
 
 
     @Transactional
-    public void transfer(Long fromWalletId, Long toWalletId, BigDecimal amount) {
+    public void transfer(Long fromWalletId, Long toWalletId, BigDecimal amount,String idempotencyKey) {
+        if(idempotencyKey != null && !idempotencyKey.isBlank()) {
+            if(idempotencyKeyRepository.existsById(idempotencyKey)){
+                return;
+            }
+        }
+
         if (fromWalletId.equals(toWalletId)) {
             throw new IllegalArgumentException("Cannot transfer to the same wallet");
         }
-        Wallet fromWallet = walletRepository.findById(fromWalletId)
+        Long firstId = Math.min(fromWalletId, toWalletId);
+        Long secondId = Math.max(fromWalletId, toWalletId);
+        Wallet firstWallet = walletRepository.findByIdForUpdate(firstId)
                 .orElseThrow(() -> new IllegalArgumentException("Source wallet not found"));
-        Wallet toWallet = walletRepository.findById(toWalletId)
+        Wallet secondWallet = walletRepository.findByIdForUpdate(secondId)
                 .orElseThrow(() -> new IllegalArgumentException("Destination wallet not found"));
+
+        Wallet fromWallet = fromWalletId.equals(firstId) ? firstWallet : secondWallet;
+        Wallet toWallet = fromWalletId.equals(firstId) ? secondWallet : firstWallet;
+
         if (fromWallet.getBalance().compareTo(amount) < 0) {
             throw new IllegalArgumentException("Insufficient balance");
         }
@@ -47,6 +63,9 @@ public class WalletService {
 
         walletRepository.save(fromWallet);
         walletRepository.save(toWallet);
+        if(idempotencyKey != null && !idempotencyKey.isBlank()) {
+            idempotencyKeyRepository.save(new IdempotencyKey(idempotencyKey));
+        }
         transactionRepository.save(new Transaction(fromWalletId, toWalletId, amount));
     }
 

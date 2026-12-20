@@ -30,8 +30,8 @@ public class WalletController {
     }
 
     @PostMapping("/transfer")
-    public void transfer(@Valid @RequestBody TransferRequest request) {
-        walletService.transfer(request.fromWalletId(), request.toWalletId(), request.amount());
+    public void transfer(@Valid @RequestBody TransferRequest request, @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        walletService.transfer(request.fromWalletId(), request.toWalletId(), request.amount(),  idempotencyKey);
     }
     @GetMapping("/{id}")
     public Wallet getWalletById(@PathVariable Long id) {
