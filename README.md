@@ -2,6 +2,14 @@
 
 A production-style digital wallet backend built with **Java 21**, **Spring Boot 4.1.3**, and **PostgreSQL 16**, featuring atomic transfers, deadlock-free pessimistic locking, idempotent payments, JWT authentication, and Docker Compose deployment.
 
+
+## Live Demo
+- **Live API Base URL:** https://apex-wallet.onrender.com
+- **Interactive Swagger UI:** https://apex-wallet.onrender.com/swagger-ui.html
+- **Health Check:** https://apex-wallet.onrender.com/health
+
+> **Note:** Hosted on Render's free tier (with Neon PostgreSQL). If the service has been idle for 15 minutes, the first request may take 1–2 minutes to wake up.
+
 ## Key Features
 - **Atomic Ledger Transfers (`@Transactional`):** Debits sender, credits receiver, and records an immutable transaction ledger entry in a single database transaction.
 - **Concurrency & Deadlock Prevention:** Uses pessimistic write locks (`SELECT ... FOR UPDATE`) with ascending wallet ID lock ordering to prevent race conditions and deadlocks.
